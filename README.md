@@ -7,7 +7,7 @@ Spec: `tictactoe-desktop/docs/WEB_PORT.md`.
 ## Status
 
 - Phase 1 (done): project scaffold and the pure TypeScript core in `src/core` (grid, win lines, board, heuristic AI, game model, grid cursor) with `bun test`.
-- Phase 2 (todo): UI in `src/ui` (CSS grid board, signal bridge, dialogs, toolbar, keyboard).
+- Phase 2 (written, awaiting browser check): UI in `src/ui` (CSS grid board, signal bridge, dialogs, toolbar, keyboard).
 
 ## Commands
 

@@ -1,4 +1,4 @@
 import { render } from "@solidjs/web";
+import { App } from "./ui/App.tsx";
 
-// UI is implemented in phase 2; see docs in tictactoe-desktop/docs/WEB_PORT.md
-render(() => <p>Tic-Tac-Toe: coming soon</p>, document.getElementById("root")!);
+render(() => <App />, document.getElementById("root")!);

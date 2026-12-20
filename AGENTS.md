@@ -18,7 +18,7 @@ bun run dev                           # bun ./index.html; unverified with Solid 
 
 ## Architecture
 
-Status: phase 1 (scaffold + `src/core` with tests) is done; phase 2 (`src/ui`: Board/Cell, `game.ts` signal bridge, dialogs, toolbar, keyboard) is not started. `src/index.tsx` and `theme.css` are placeholders.
+Status: phases 1 and 2 are written (core with tests; `src/ui` Board/Cell, `game.ts` signal bridge, dialogs, toolbar, arrow-key roving focus). Phase 2 typechecks and builds but has **not been checked in a browser yet**.
 
 - **`src/core` is pure TS with no DOM or Solid imports**, enforced by `tsconfig.core.json` (`lib: ["ESNext"]`). The UI must never keep its own copy of the game or mutate the board.
 - Information moves only as `Move`s, and `GameModel` is the **only** code connecting `Board` (rules) and `Ai`. The `Ai` keeps its own representation and never receives the `Board`; its `play()` applies its own move to itself, so the caller must place exactly that move.
