@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Web port of the desktop Gomoku-style Tic-Tac-Toe (5 in a row, 35 x 25, human = O, AI = X). Bun + TypeScript + SolidJS **2.x** (not 1.x: `classList`, `createSelector` and `batch` are gone; `render` comes from `@solidjs/web`).
+Web port of the desktop Gomoku-style Tic-Tac-Toe (human = O, AI = X) with three game modes: 3 in a row (fixed 3 x 3), 4 in a row (sides 4..50, default 15 x 15) and 5 in a row (sides 5..50, default 35 x 25). Bun + TypeScript + SolidJS **2.x** (not 1.x: `classList`, `createSelector` and `batch` are gone; `render` comes from `@solidjs/web`).
 
 The spec is `C:\Users\andras\Projects\tictactoe-desktop\docs\WEB_PORT.md` (sibling repo). Its Solid snippets were partly written from the 1.x API, so check them against the 2.0 docs before copying. Desktop source of truth: `core/src/` (logic) and `qt6/src/boardpainter.cxx` (look).
 
@@ -13,12 +13,18 @@ bun test src/core/board.test.ts       # one file
 bun test -t "win horizontal"          # by test name
 bun run typecheck                     # tsc on the app AND on src/core with no DOM lib
 bun run build                         # Bun.build -> dist/ (production Solid build)
-bun run dev                           # bun ./index.html; unverified with Solid 2, no component HMR
+bun run dev                           # bun ./index.html; no component HMR
 ```
 
 ## Architecture
 
-Status: phases 1 and 2 are written (core with tests; `src/ui` Board/Cell, `game.ts` signal bridge, dialogs, toolbar, arrow-key roving focus). Phase 2 typechecks and builds but has **not been checked in a browser yet**.
+Status: core (with tests), game modes and the Solid UI are done and have been checked in a browser: Board/Cell, `game.ts` signal bridge, start screen, dialogs, toolbar, arrow-key roving focus.
+
+## Game modes
+
+- Rules live in `core/gamerules.ts` (`GameRules {width,height,winLength}`, `validate`, side limit `MAX_BOARD_SIDE = 50`, win length 3..5). `core/gamesetup.ts` holds the UI-facing `GameSetup {mode,width,height,humanStarts}`; `rules(setup)` clamps and never throws.
+- A `GameModel` is built for one `GameRules` and never reconfigured: a new mode or size means a new `GameModel` (`new GameModel(rules, ai?)`, which throws on invalid rules). `WinLines` and `HeuristicAi` take the win length at runtime.
+- UI flow (`ui/App.tsx`): the app starts a game immediately, without the start screen. Viewport <= 700px wide (`defaultSetup()`, checked once at load) gets 3 x 3; anything wider gets 5 in a row on 35 x 25. "New game" (toolbar and dialogs) opens the start screen (`StartScreen.tsx`), which remembers the last setup. Starting creates a fresh `Playing` component (keyed `<Show>`) and thus a new model; if the human does not start, the AI opens.
 
 - **`src/core` is pure TS with no DOM or Solid imports**, enforced by `tsconfig.core.json` (`lib: ["ESNext"]`). The UI must never keep its own copy of the game or mutate the board.
 - Information moves only as `Move`s, and `GameModel` is the **only** code connecting `Board` (rules) and `Ai`. The `Ai` keeps its own representation and never receives the `Board`; its `play()` applies its own move to itself, so the caller must place exactly that move.
