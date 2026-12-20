@@ -5,8 +5,8 @@ import { Grid } from "../grid.ts";
 import { WinLines } from "../winlines.ts";
 import { HeuristicAi } from "./heuristicai.ts";
 
-const start = (w = 35, h = 25) => {
-  const ai = new HeuristicAi();
+const start = (w = 35, h = 25, rng?: () => number) => {
+  const ai = new HeuristicAi(rng);
   ai.newGame(new WinLines(new Grid(w, h)), "cross");
   return ai;
 };
@@ -26,12 +26,24 @@ describe("HeuristicAi", () => {
     ai.play({ x: 0, y: 0 });
     expect(ai.play(undefined)).toEqual({ ok: false, error: "NoMovesLeft" });
   });
-  test("opens on the last cell of the interior plateau (column-major, last best wins)", () => {
+  test("tie-break: rng always 0 picks the last tied cell (column-major)", () => {
     // Every cell >= 4 away from the edges lies on 20 lines, so they tie; the last one in
-    // column-major order (x=30, y=20 on 35x25) must win.
-    expect(start().play(undefined)).toEqual({ ok: true, value: { x: 30, y: 20 } });
+    // column-major order is (30, 20) on 35x25.
+    expect(start(35, 25, () => 0).play(undefined)).toEqual({ ok: true, value: { x: 30, y: 20 } });
   });
-  test("is deterministic", () => {
+  test("tie-break: rng just below 1 picks the first tied cell", () => {
+    expect(start(35, 25, () => 0.999999).play(undefined)).toEqual({ ok: true, value: { x: 4, y: 4 } });
+  });
+  test("tie-break: default rng varies the opening", () => {
+    const openings = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const r = start().play(undefined);
+      if (!r.ok) throw new Error(r.error);
+      openings.add(`${r.value.x},${r.value.y}`);
+    }
+    expect(openings.size).toBeGreaterThan(1);
+  });
+  test("is deterministic with a fixed rng", () => {
     const seq = (ai: HeuristicAi) => {
       const out = [];
       let opp: { x: number; y: number } | undefined;
@@ -44,7 +56,7 @@ describe("HeuristicAi", () => {
       }
       return out;
     };
-    expect(seq(start())).toEqual(seq(start()));
+    expect(seq(start(35, 25, () => 0))).toEqual(seq(start(35, 25, () => 0)));
   });
   test("blocks: a human extending a row never gets five", () => {
     const m = new GameModel(15, 15);

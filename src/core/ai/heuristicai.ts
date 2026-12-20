@@ -42,6 +42,9 @@ export class HeuristicAi implements Ai {
   private theirsInLine = new Uint8Array(0);
   private freeCells = 0;
 
+  /** `rng` returns a float in [0, 1); inject a fixed or seeded one in tests. */
+  constructor(private readonly rng: () => number = Math.random) {}
+
   newGame(lines: WinLines, _mySide: Mark): void {
     this.lines = lines;
     this.occupied = new Uint8Array(lines.grid.cellCount);
@@ -64,17 +67,23 @@ export class HeuristicAi implements Ai {
     }
     if (this.freeCells === 0) return err("NoMovesLeft");
 
-    // Column-major iteration; on ties the LAST best cell wins. Required for determinism.
+    // Column-major pass; among equally good cells one is picked uniformly at random
+    // (reservoir sampling: the k-th tie replaces the current pick with probability 1/k).
     let best = -1;
     let bestScore: ThreatHistogram | undefined;
+    let ties = 0;
     for (let x = 0; x < grid.width; x++) {
       for (let y = 0; y < grid.height; y++) {
         const i = y * grid.width + x;
         if (this.occupied[i]) continue;
         const score = this.scoreOf(lines, i);
-        if (bestScore === undefined || !isBetter(bestScore, score)) {
+        if (bestScore === undefined || isBetter(score, bestScore)) {
           best = i;
           bestScore = score;
+          ties = 1;
+        } else if (!isBetter(bestScore, score)) {
+          ties++;
+          if (Math.floor(this.rng() * ties) === 0) best = i;
         }
       }
     }

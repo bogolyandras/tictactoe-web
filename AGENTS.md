@@ -28,7 +28,7 @@ Status: phases 1 and 2 are written (core with tests; `src/ui` Board/Cell, `game.
 
 ## Behavior that is easy to break
 
-- `HeuristicAi` must iterate **column-major (x outer, y inner) and let the last best cell win ties**. On an empty 35x25 board it therefore opens at (30,20), not the centre. A test pins this; changing it breaks parity with the desktop AI.
+- `HeuristicAi` iterates column-major (x outer, y inner) and breaks ties among equal-best cells uniformly at random (reservoir sampling), like the desktop AI. The RNG is injectable (`new HeuristicAi(rng)`, default `Math.random`); tests pin it (`() => 0` picks the last tied cell, i.e. (30,20) on an empty board). Parity fixtures must pin the RNG.
 - A winning human move gets no AI reply; neither does a drawing move. The board's first move may be either mark (this is how the AI opens).
 - UI rules from the spec: delegate clicks on the board (no per-cell handlers), use `aria-disabled` rather than `disabled` on cells (keeps roving tabindex focus), show the outcome dialog after the DOM flush, and don't destructure props.
 
