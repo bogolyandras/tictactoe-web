@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext"], "types": [] },
+  "include": ["src/core"],
+  "exclude": ["src/core/**/*.test.ts"]
+}

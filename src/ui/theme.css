@@ -1,0 +1,13 @@
+:root {
+  --bg: #F4F6F9; --cell: #FFFFFF; --grid: #D9DFE7;
+  --cross: #15803D; --naught: #EA580C;
+  --win: #FEF3C7; --last: #F59E0B; --hover-ring: #5FBF8F; --hover-fill: #EEF9F3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1E1F22; --cell: #2B2D30; --grid: #3C3F44;
+    --cross: #4ADE80; --naught: #FB923C;
+    --win: #4A3B12; --last: #F59E0B; --hover-ring: #3F9F73; --hover-fill: #2F3B35;
+  }
+}
+body { margin: 0; background: var(--bg); font-family: system-ui, sans-serif; }
