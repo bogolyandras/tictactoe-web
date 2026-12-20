@@ -102,6 +102,8 @@ export function createGame(setup: GameSetup) {
       sync(model.placeHuman(p));
     },
     setCursor,
+    /** Untracked read of the cursor cell, for imperative focusing. */
+    cursorIndex: (): number => cursor.index,
     moveCursor(dx: number, dy: number): number {
       const old = cursor.index;
       cursor.move(dx, dy);

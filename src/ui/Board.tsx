@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, onCleanup, onSettled } from "solid-js";
 import { Cell } from "./Cell.tsx";
 import type { Game } from "./game.ts";
 import { strings } from "./strings.ts";
@@ -27,13 +27,26 @@ export function Board(props: { game: Game }) {
     props.game.place(p);
   };
 
+  const focusCell = (i: number) => el.querySelector<HTMLElement>(`[data-index="${i}"]`)?.focus();
+
+  // Window-level, so arrows work without a prior click (focus is on <body> after load, after a new game
+  // and after a dialog closes). Form fields and dialogs keep their own arrow-key behavior.
   const onKeyDown = (e: KeyboardEvent) => {
     const d = ARROWS[e.key];
-    if (!d || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!d || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t = e.target as Element | null;
+    if (t?.closest("input, select, textarea, dialog")) return;
     e.preventDefault();
-    const i = props.game.moveCursor(d[0], d[1]);
-    el.querySelector<HTMLElement>(`[data-index="${i}"]`)?.focus();
+    const focused = el.contains(document.activeElement);
+    // First press with focus elsewhere only returns focus to the cursor cell.
+    focusCell(focused ? props.game.moveCursor(d[0], d[1]) : props.game.cursorIndex());
   };
+
+  onSettled(() => {
+    focusCell(props.game.cursorIndex());
+    window.addEventListener("keydown", onKeyDown);
+  });
+  onCleanup(() => window.removeEventListener("keydown", onKeyDown));
 
   return (
     <div
@@ -43,7 +56,6 @@ export function Board(props: { game: Game }) {
       aria-label={strings.boardLabel}
       style={{ "--cols": props.game.width, "--rows": props.game.height }}
       onClick={onClick}
-      onKeyDown={onKeyDown}
     >
       <For each={indexes}>{(i) => <Cell game={props.game} index={i} />}</For>
     </div>
