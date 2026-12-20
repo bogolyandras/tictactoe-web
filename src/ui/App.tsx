@@ -27,10 +27,19 @@ function Playing(props: { setup: GameSetup; onNew: () => void }) {
   );
 }
 
+/** Small screens (phones) get 3 x 3; everything else gets 5 in a row on 35 x 25. Decided once at load. */
+export function defaultSetup(): GameSetup {
+  const small = typeof matchMedia === "function" && matchMedia("(max-width: 700px)").matches;
+  return small
+    ? { mode: "three", width: 3, height: 3, humanStarts: true }
+    : { mode: "five", width: 35, height: 25, humanStarts: true };
+}
+
 export function App() {
-  // The last choices are remembered, so the start screen shows them again after "New game".
-  const [last, setLast] = createSignal<GameSetup>({ mode: "five", width: 35, height: 25, humanStarts: true });
-  const [active, setActive] = createSignal<GameSetup | undefined>(undefined);
+  const initial = defaultSetup();
+  // The last choices are remembered, so the options screen shows them again.
+  const [last, setLast] = createSignal<GameSetup>(initial);
+  const [active, setActive] = createSignal<GameSetup | undefined>({ ...initial }); // start playing immediately
 
   const start = (setup: GameSetup) => {
     setLast(setup);
