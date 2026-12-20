@@ -37,9 +37,20 @@ export function Board(props: { game: Game }) {
     const t = e.target as Element | null;
     if (t?.closest("input, select, textarea, dialog")) return;
     e.preventDefault();
+    el.dataset.input = "keyboard"; // suppresses :hover styling until the mouse really moves
     const focused = el.contains(document.activeElement);
     // First press with focus elsewhere only returns focus to the cursor cell.
     focusCell(focused ? props.game.moveCursor(d[0], d[1]) : props.game.cursorIndex());
+  };
+
+  // Only a real pointer movement re-enables hover; layout changes under a still mouse can fire synthetic events.
+  let lastX = -1;
+  let lastY = -1;
+  const onMouseMove = (e: MouseEvent) => {
+    if (e.screenX === lastX && e.screenY === lastY) return;
+    lastX = e.screenX;
+    lastY = e.screenY;
+    delete el.dataset.input;
   };
 
   onSettled(() => {
@@ -56,6 +67,7 @@ export function Board(props: { game: Game }) {
       aria-label={strings.boardLabel}
       style={{ "--cols": props.game.width, "--rows": props.game.height }}
       onClick={onClick}
+      onMouseMove={onMouseMove}
     >
       <For each={indexes}>{(i) => <Cell game={props.game} index={i} />}</For>
     </div>
