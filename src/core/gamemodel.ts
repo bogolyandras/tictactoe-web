@@ -2,6 +2,7 @@ import { HeuristicAi } from "./ai/heuristicai.ts";
 import type { Ai } from "./ai/ai.ts";
 import { Board, type ReadonlyBoard } from "./board.ts";
 import type { GameError } from "./errors.ts";
+import { validate, type GameRules } from "./gamerules.ts";
 import { Grid, opposite, type Mark, type Move, type Position } from "./grid.ts";
 import { err, ok, type Result } from "./result.ts";
 import type { TurnResult } from "./turnresult.ts";
@@ -17,12 +18,12 @@ export class GameModel {
   private faultError: GameError | undefined;
 
   constructor(
-    width = 35,
-    height = 25,
+    readonly rules: GameRules,
     private readonly ai: Ai = new HeuristicAi(),
   ) {
-    const grid = new Grid(width, height);
-    this.lines = new WinLines(grid);
+    if (validate(rules) !== undefined) throw new Error("invalid game rules");
+    const grid = new Grid(rules.width, rules.height);
+    this.lines = new WinLines(grid, rules.winLength);
     this._board = new Board(grid, this.lines);
     this.ai.newGame(this.lines, opposite(this.humanMark));
   }

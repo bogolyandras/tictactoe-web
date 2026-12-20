@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { describe as describeError } from "../errors.ts";
 import { GameModel } from "../gamemodel.ts";
+import { fiveInARow } from "../gamerules.ts";
 import { Grid } from "../grid.ts";
 import { WinLines } from "../winlines.ts";
 import { HeuristicAi } from "./heuristicai.ts";
 
 const start = (w = 35, h = 25, rng?: () => number) => {
   const ai = new HeuristicAi(rng);
-  ai.newGame(new WinLines(new Grid(w, h)), "cross");
+  ai.newGame(new WinLines(new Grid(w, h), 5), "cross");
   return ai;
 };
 
@@ -59,7 +60,7 @@ describe("HeuristicAi", () => {
     expect(seq(start(35, 25, () => 0))).toEqual(seq(start(35, 25, () => 0)));
   });
   test("blocks: a human extending a row never gets five", () => {
-    const m = new GameModel(15, 15);
+    const m = new GameModel(fiveInARow(15, 15));
     let outcome = "none";
     for (let x = 3; x < 12 && outcome === "none"; x++) {
       if (m.board.cell({ x, y: 7 }) !== "empty") continue;
@@ -70,7 +71,7 @@ describe("HeuristicAi", () => {
     expect(outcome).not.toBe("humanWon");
   });
   test("wins against a passive opponent", () => {
-    const m = new GameModel(15, 15);
+    const m = new GameModel(fiveInARow(15, 15));
     let outcome = "none";
     for (let i = 0; i < 40 && outcome === "none"; i++) {
       // passive human: fill the first free cell in the bottom row, then the one above, ...

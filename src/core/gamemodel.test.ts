@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { Ai } from "./ai/ai.ts";
 import { GameModel } from "./gamemodel.ts";
+import { fiveInARow } from "./gamerules.ts";
 import { err, ok } from "./result.ts";
 
 const fakeAi = (play: Ai["play"]): Ai => ({ newGame() {}, play });
 
 describe("GameModel", () => {
   test("human moves, AI answers", () => {
-    const m = new GameModel(15, 15);
+    const m = new GameModel(fiveInARow(15, 15));
     const r = m.placeHuman({ x: 7, y: 7 });
     expect(r.ok && r.value.human?.mark).toBe("naught");
     expect(r.ok && r.value.ai?.mark).toBe("cross");
@@ -15,7 +16,7 @@ describe("GameModel", () => {
   });
 
   test("rejected human move changes nothing", () => {
-    const m = new GameModel(15, 15);
+    const m = new GameModel(fiveInARow(15, 15));
     m.placeHuman({ x: 7, y: 7 });
     const r = m.placeHuman({ x: 7, y: 7 });
     expect(r.ok).toBe(false);
@@ -27,7 +28,7 @@ describe("GameModel", () => {
   test("the AI does not answer a winning human move", () => {
     // Scripted AI plays far away so it never blocks.
     let n = 0;
-    const m = new GameModel(15, 15, fakeAi(() => ok({ x: n++, y: 14 })));
+    const m = new GameModel(fiveInARow(15, 15), fakeAi(() => ok({ x: n++, y: 14 })));
     for (let x = 0; x < 4; x++) expect(m.placeHuman({ x, y: 0 }).ok).toBe(true);
     const r = m.placeHuman({ x: 4, y: 0 });
     expect(r.ok && r.value.outcome).toBe("humanWon");
@@ -37,14 +38,14 @@ describe("GameModel", () => {
 
   test("AI wins -> humanLost", () => {
     let n = 0;
-    const m = new GameModel(15, 15, fakeAi(() => ok({ x: n++, y: 14 })));
+    const m = new GameModel(fiveInARow(15, 15), fakeAi(() => ok({ x: n++, y: 14 })));
     let last;
     for (let i = 0; i < 5; i++) last = m.placeHuman({ x: i * 2, y: i });
     expect(last!.ok && last!.value.outcome).toBe("humanLost");
   });
 
   test("AI opens when humanStarts=false", () => {
-    const m = new GameModel(15, 15);
+    const m = new GameModel(fiveInARow(15, 15));
     const r = m.setHumanStarts(false);
     expect(r.ok && r.value.ai?.mark).toBe("cross");
     expect(m.board.history).toHaveLength(1);
@@ -55,7 +56,7 @@ describe("GameModel", () => {
   });
 
   test("AiFailed faults the model until newGame", () => {
-    const m = new GameModel(15, 15, fakeAi(() => err("NoMovesLeft")));
+    const m = new GameModel(fiveInARow(15, 15), fakeAi(() => err("NoMovesLeft")));
     const r = m.placeHuman({ x: 1, y: 1 });
     expect(!r.ok && r.error.kind).toBe("AiFailed");
     const again = m.placeHuman({ x: 2, y: 2 });
@@ -65,7 +66,7 @@ describe("GameModel", () => {
   });
 
   test("AiInvalidMove when the AI replays an occupied cell", () => {
-    const m = new GameModel(15, 15, fakeAi(() => ok({ x: 1, y: 1 })));
+    const m = new GameModel(fiveInARow(15, 15), fakeAi(() => ok({ x: 1, y: 1 })));
     const r = m.placeHuman({ x: 1, y: 1 });
     // human occupies (1,1) first, so the AI's move is rejected by the board
     expect(!r.ok && r.error.kind).toBe("AiInvalidMove");

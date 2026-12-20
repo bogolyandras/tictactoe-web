@@ -1,7 +1,8 @@
 import { err, ok, type Result } from "../result.ts";
 import type { AiError } from "../errors.ts";
 import type { Mark, Position } from "../grid.ts";
-import { WIN_LENGTH, type WinLines } from "../winlines.ts";
+import { MAX_WIN_LENGTH } from "../gamerules.ts";
+import type { WinLines } from "../winlines.ts";
 import type { Ai } from "./ai.ts";
 
 /** Index k = number of open rows holding >= k marks (k = 0: all open rows). */
@@ -11,8 +12,8 @@ interface ThreatHistogram {
 }
 
 const newHistogram = (): ThreatHistogram => ({
-  mine: new Array<number>(WIN_LENGTH + 1).fill(0),
-  theirs: new Array<number>(WIN_LENGTH + 1).fill(0),
+  mine: new Array<number>(MAX_WIN_LENGTH + 1).fill(0),
+  theirs: new Array<number>(MAX_WIN_LENGTH + 1).fill(0),
 });
 
 function addLine(profile: ThreatHistogram, mine: number, theirs: number, sign: number): void {
@@ -26,8 +27,8 @@ function addLine(profile: ThreatHistogram, mine: number, theirs: number, sign: n
   }
 }
 
-function isBetter(a: ThreatHistogram, b: ThreatHistogram): boolean {
-  for (let k = WIN_LENGTH; k >= 0; k--) {
+function isBetter(a: ThreatHistogram, b: ThreatHistogram, winLength: number): boolean {
+  for (let k = winLength; k >= 0; k--) {
     if (a.theirs[k] !== b.theirs[k]) return a.theirs[k]! < b.theirs[k]!;
     if (a.mine[k] !== b.mine[k]) return a.mine[k]! > b.mine[k]!;
   }
@@ -57,6 +58,7 @@ export class HeuristicAi implements Ai {
     const lines = this.lines;
     if (!lines) return err("NotStarted");
     const grid = lines.grid;
+    const winLength = lines.winLength;
 
     if (opponent) {
       const i = grid.index(opponent);
@@ -77,11 +79,11 @@ export class HeuristicAi implements Ai {
         const i = y * grid.width + x;
         if (this.occupied[i]) continue;
         const score = this.scoreOf(lines, i);
-        if (bestScore === undefined || isBetter(score, bestScore)) {
+        if (bestScore === undefined || isBetter(score, bestScore, winLength)) {
           best = i;
           bestScore = score;
           ties = 1;
-        } else if (!isBetter(bestScore, score)) {
+        } else if (!isBetter(bestScore, score, winLength)) {
           ties++;
           if (Math.floor(this.rng() * ties) === 0) best = i;
         }

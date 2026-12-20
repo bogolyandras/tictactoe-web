@@ -5,7 +5,7 @@ import { WinLines } from "./winlines.ts";
 
 const make = (w = 9, h = 9) => {
   const grid = new Grid(w, h);
-  return new Board(grid, new WinLines(grid));
+  return new Board(grid, new WinLines(grid, 5));
 };
 const p = (x: number, y: number): Position => ({ x, y });
 

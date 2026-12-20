@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { describe, isRejectedHumanMove, type GameError } from "../core/errors.ts";
+import { fiveInARow } from "../core/gamerules.ts";
 import { GameModel } from "../core/gamemodel.ts";
 import { GridCursor } from "../core/gridcursor.ts";
 import type { Cell, Position } from "../core/grid.ts";
@@ -11,7 +12,7 @@ import type { GameOutcome, TurnResult } from "../core/turnresult.ts";
  * Each cell has a data-less "dirty" signal; cells re-read the board when theirs fires.
  */
 export function createGame(width = 35, height = 25) {
-  const model = new GameModel(width, height);
+  const model = new GameModel(fiveInARow(width, height));
   const board = model.board;
   const grid = board.grid;
   const cursor = new GridCursor(grid);
