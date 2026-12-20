@@ -3,7 +3,7 @@ import type { Game } from "./game.ts";
 import { strings } from "./strings.ts";
 
 /** Blocking: the model is faulted until a new game starts, so Escape does not close it. */
-export function ErrorDialog(props: { game: Game }) {
+export function ErrorDialog(props: { game: Game; onNew: () => void }) {
   let dialog!: HTMLDialogElement;
   createEffect(
     () => props.game.error(),
@@ -16,7 +16,7 @@ export function ErrorDialog(props: { game: Game }) {
       <h2 id="error-title">{strings.internalError}</h2>
       <p>{props.game.errorText()}</p>
       <form method="dialog">
-        <button class="primary" onClick={() => props.game.newGame()}>{strings.newGame}</button>
+        <button class="primary" onClick={() => props.onNew()}>{strings.newGame}</button>
       </form>
     </dialog>
   );

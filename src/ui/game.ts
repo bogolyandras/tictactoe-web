@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { describe, isRejectedHumanMove, type GameError } from "../core/errors.ts";
-import { fiveInARow } from "../core/gamerules.ts";
+import { rules as rulesOf, type GameSetup } from "../core/gamesetup.ts";
 import { GameModel } from "../core/gamemodel.ts";
 import { GridCursor } from "../core/gridcursor.ts";
 import type { Cell, Position } from "../core/grid.ts";
@@ -11,8 +11,10 @@ import type { GameOutcome, TurnResult } from "../core/turnresult.ts";
  * The one place that knows both worlds: the mutable GameModel and Solid's signals.
  * Each cell has a data-less "dirty" signal; cells re-read the board when theirs fires.
  */
-export function createGame(width = 35, height = 25) {
-  const model = new GameModel(fiveInARow(width, height));
+export function createGame(setup: GameSetup) {
+  const model = new GameModel(rulesOf(setup));
+  // The model is never reconfigured. On an empty board this makes the AI open when the human does not start.
+  const opening = model.setHumanStarts(setup.humanStarts);
   const board = model.board;
   const grid = board.grid;
   const cursor = new GridCursor(grid);
@@ -23,9 +25,10 @@ export function createGame(width = 35, height = 25) {
 
   const [outcome, setOutcome] = createSignal<GameOutcome>("none");
   const [error, setError] = createSignal<GameError | undefined>(undefined);
-  const [humanStarts, setHumanStartsSignal] = createSignal(model.humanStarts);
 
-  let lastIndex: number | undefined;
+  const openingMove = board.lastMove();
+  let lastIndex: number | undefined = openingMove ? grid.index(openingMove.position) : undefined;
+  if (!opening.ok) setError(opening.error);
 
   const locked = () => outcome() !== "none" || error() !== undefined;
 
@@ -46,10 +49,6 @@ export function createGame(width = 35, height = 25) {
     return cursor.index === i;
   };
   const isDisabled = (i: number) => cellAt(i) !== "empty" || locked();
-
-  const touchAll = () => {
-    for (let i = 0; i < grid.cellCount; i++) touch(i);
-  };
 
   /** Applies a model result to the signals. Touches only the cells that changed. */
   function sync(result: Result<TurnResult, GameError>): void {
@@ -74,15 +73,6 @@ export function createGame(width = 35, height = 25) {
     setOutcome(turn.outcome);
   }
 
-  /** Full refresh after the board was reset: the only O(cells) operation. */
-  function resync(result: Result<TurnResult, GameError>): void {
-    lastIndex = undefined;
-    setError(undefined);
-    setOutcome("none");
-    touchAll();
-    sync(result);
-  }
-
   function setCursor(p: Position): void {
     if (!grid.contains(p)) return;
     const old = cursor.index;
@@ -93,6 +83,7 @@ export function createGame(width = 35, height = 25) {
 
   return {
     grid,
+    rules: model.rules,
     width: grid.width,
     height: grid.height,
     cellAt,
@@ -106,20 +97,9 @@ export function createGame(width = 35, height = 25) {
       const e = error();
       return e ? describe(e) : "";
     },
-    humanStarts,
 
     place(p: Position): void {
       sync(model.placeHuman(p));
-    },
-    newGame(): void {
-      resync(model.newGame());
-    },
-    setHumanStarts(b: boolean): void {
-      const wasEmpty = board.history.length === 0;
-      const result = model.setHumanStarts(b);
-      setHumanStartsSignal(b);
-      if (wasEmpty) resync(result);
-      else sync(result);
     },
     setCursor,
     moveCursor(dx: number, dy: number): number {
