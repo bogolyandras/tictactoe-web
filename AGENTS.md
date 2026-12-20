@@ -32,6 +32,13 @@ Status: core (with tests), game modes and the Solid UI are done and have been ch
 - Expected failures use `Result<T, E>` (`core/result.ts`), not exceptions. Throw only for broken invariants. Rejected human moves (`isRejectedHumanMove`) are ignored silently; AI faults lock the model until `newGame()`.
 - Cells are indexed row-major (`y * width + x`).
 
+## Keyboard navigation
+
+- Roving tabindex: only the cursor cell (`GridCursor`, starts at the board centre) has `tabindex=0`. Enter/Space use the native button click, which goes to the delegated board `onClick`.
+- `Board` focuses the cursor cell on mount (`onSettled`; Solid 2 has no `onMount`), so every new game is keyboard-ready without a click.
+- Arrow keys are handled on `window`, not on the board element, because focus is on `<body>` after load and after dialogs close. Events from `input/select/textarea/dialog` are ignored. If focus is outside the board, the first arrow press only returns focus to the cursor cell; later presses move it. `game.cursorIndex()` is an untracked read for this.
+- Keyboard mode: an arrow press sets `data-input="keyboard"` on `.board`, and `theme.css` applies the `:hover` style only when it is absent. A real `mousemove` (screenX/Y changed) removes it. Clicks do not set it.
+
 ## Behavior that is easy to break
 
 - `HeuristicAi` iterates column-major (x outer, y inner) and breaks ties among equal-best cells uniformly at random (reservoir sampling), like the desktop AI. The RNG is injectable (`new HeuristicAi(rng)`, default `Math.random`); tests pin it (`() => 0` picks the last tied cell, i.e. (30,20) on an empty board). Parity fixtures must pin the RNG.
